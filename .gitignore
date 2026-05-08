@@ -1,0 +1,9 @@
+/vendor/
+/var/
+/.env.local
+/.env.*.local
+/public/bundles/
+/config/reference.php
+/.idea/
+/.vscode/
+*.log

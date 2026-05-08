@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Проверка ИНН{% endblock %}
+
+{% block stylesheets %}
+    <style>
+        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; color: #222; }
+        h1 { margin-bottom: 16px; }
+        form { display: flex; gap: 8px; margin-bottom: 24px; }
+        input[type=text] { flex: 1; padding: 8px 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 8px 16px; font-size: 16px; border: 0; border-radius: 4px; background: #2962ff; color: #fff; cursor: pointer; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .result { padding: 16px; border: 1px solid #e0e0e0; border-radius: 6px; background: #fafafa; }
+        .result dt { font-weight: 600; margin-top: 8px; }
+        .result dt:first-child { margin-top: 0; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 13px; }
+        .badge.active { background: #e8f5e9; color: #2e7d32; }
+        .badge.inactive { background: #ffebee; color: #c62828; }
+        .error { color: #c62828; }
+    </style>
+{% endblock %}
+
+{% block body %}
+    <h1>Проверка ИНН через DaData</h1>
+
+    <form id="inn-form">
+        <input type="text" id="inn" name="inn" placeholder="ИНН (10 или 12 цифр)" required>
+        <button type="submit">Проверить</button>
+    </form>
+
+    <div id="output"></div>
+
+    <template id="result-template">
+        <div class="result">
+            <dl>
+                <dt>ИНН</dt><dd data-field="inn"></dd>
+                <dt>Наименование</dt><dd data-field="name"></dd>
+                <dt>Статус</dt><dd data-field="status"></dd>
+                <dt>ОКВЭД</dt><dd data-field="okved"></dd>
+            </dl>
+        </div>
+    </template>
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        (function () {
+            const form = document.getElementById('inn-form');
+            const output = document.getElementById('output');
+            const tpl = document.getElementById('result-template');
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+
+                const inn = document.getElementById('inn').value.trim();
+                const button = form.querySelector('button');
+                button.disabled = true;
+                output.innerHTML = '';
+
+                try {
+                    const response = await fetch('/api/inn', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ inn }),
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        const err = document.createElement('p');
+                        err.className = 'error';
+                        err.textContent = data.error || 'Ошибка запроса';
+                        output.appendChild(err);
+                        return;
+                    }
+
+                    const node = tpl.content.cloneNode(true);
+                    node.querySelector('[data-field=inn]').textContent = data.inn;
+                    node.querySelector('[data-field=name]').textContent = data.name;
+
+                    const status = node.querySelector('[data-field=status]');
+                    const badge = document.createElement('span');
+                    badge.className = 'badge ' + (data.active ? 'active' : 'inactive');
+                    badge.textContent = data.active ? 'Действующая' : 'Не действующая';
+                    status.appendChild(badge);
+
+                    const okved = node.querySelector('[data-field=okved]');
+                    if (data.okved) {
+                        okved.textContent = data.okved.code + (data.okved.name ? ' — ' + data.okved.name : '');
+                    } else {
+                        okved.textContent = '—';
+                    }
+
+                    output.appendChild(node);
+                } catch (e) {
+                    const err = document.createElement('p');
+                    err.className = 'error';
+                    err.textContent = 'Сетевая ошибка: ' + e.message;
+                    output.appendChild(err);
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        })();
+    </script>
+{% endblock %}

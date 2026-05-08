@@ -1,0 +1,20 @@
+parameters:
+    dadata.api_token: '%env(DADATA_API_TOKEN)%'
+    dadata.find_by_id_url: '%env(DADATA_FIND_BY_ID_URL)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\Service\DaDataClient:
+        arguments:
+            $apiToken: '%dadata.api_token%'
+            $endpoint: '%dadata.find_by_id_url%'
